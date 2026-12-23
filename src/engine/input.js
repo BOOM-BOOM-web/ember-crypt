@@ -39,6 +39,8 @@ export class InputController {
         return { type: "POTION", repeatable: false };
       case "KeyM":
         return { type: "MUTE", repeatable: false };
+      case "KeyF":
+        return { type: "FULLSCREEN", repeatable: false };
       case "KeyR":
         return { type: "RESTART", repeatable: false };
       default:
