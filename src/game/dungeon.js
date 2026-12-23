@@ -1,7 +1,8 @@
 export const TILE = {
   WALL: 0,
   FLOOR: 1,
-  STAIRS: 2
+  STAIRS: 2,
+  BRAZIER: 3
 };
 
 function randInt(min, max) {
@@ -60,9 +61,14 @@ export function generateDungeon(floorNumber, width = 34, height = 26) {
 
   const startRoom = rooms[0];
   const exitRoom = rooms[rooms.length - 1];
-  tiles[exitRoom.cy][exitRoom.cx] = TILE.STAIRS;
 
-  // Decorative wall sconces in room corners
+  if (floorNumber < 4) {
+    tiles[exitRoom.cy][exitRoom.cx] = TILE.STAIRS;
+  } else {
+    // B4 Sanctum Brazier: goal after defeating the Ember Warden
+    tiles[exitRoom.cy][exitRoom.cx] = TILE.BRAZIER;
+  }
+
   const torches = [];
   for (const room of rooms) {
     if (Math.random() < 0.75) {
@@ -84,7 +90,8 @@ export function generateDungeon(floorNumber, width = 34, height = 26) {
     rooms,
     torches,
     spawn: { x: startRoom.cx, y: startRoom.cy },
-    exit: { x: exitRoom.cx, y: exitRoom.cy }
+    exit: { x: exitRoom.cx, y: exitRoom.cy },
+    brazierLit: false
   };
 }
 
