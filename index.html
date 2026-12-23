@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ember Crypt — 16-Bit Dungeon Crawler</title>
+  <link rel="stylesheet" href="./styles/retro.css" />
+</head>
+<body>
+  <main class="cabinet">
+    <header class="cabinet-header">
+      <h1>EMBER CRYPT</h1>
+      <span class="subtitle">16-BIT TACTICAL DUNGEON CRAWLER</span>
+    </header>
+
+    <div class="screen-frame">
+      <canvas id="game-canvas" width="320" height="240" aria-label="Ember Crypt Game Screen"></canvas>
+    </div>
+
+    <footer class="controls-bar">
+      <span><strong>MOVE/ATTACK:</strong> WASD / ARROWS</span>
+      <span><strong>POTION:</strong> H</span>
+      <span><strong>DESCEND:</strong> ENTER / SPACE</span>
+      <span><strong>MUTE:</strong> M</span>
+      <span><strong>RESTART:</strong> R</span>
+    </footer>
+  </main>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
