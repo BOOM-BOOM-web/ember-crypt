@@ -1,0 +1,113 @@
+:root {
+  --bg-void: #141013;
+  --bg-stone: #231d21;
+  --bg-panel: #2f262b;
+  --border-dark: #0c090b;
+  --border-light: #6a5652;
+  --border-gold: #c98a3e;
+  --text-parchment: #e8dcc5;
+  --text-muted: #a69584;
+  --accent-ember: #d9573b;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  background-color: var(--bg-void);
+  background-image: radial-gradient(circle at 50% 35%, #261e22 0%, #141013 75%);
+  color: var(--text-parchment);
+  font-family: "Courier New", Courier, monospace;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+.cabinet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--bg-stone);
+  border: 4px solid var(--border-dark);
+  box-shadow:
+    inset 0 0 0 3px var(--border-light),
+    0 14px 36px rgba(0, 0, 0, 0.75);
+}
+
+.cabinet-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: 2px solid var(--border-light);
+  padding-bottom: 6px;
+}
+
+.cabinet-header h1 {
+  font-size: 1.25rem;
+  letter-spacing: 3px;
+  color: var(--border-gold);
+  text-shadow: 2px 2px 0 var(--border-dark);
+}
+
+.cabinet-header .subtitle {
+  font-size: 0.75rem;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+}
+
+.screen-frame {
+  padding: 6px;
+  background: var(--border-dark);
+  border: 3px solid var(--border-gold);
+  line-height: 0;
+}
+
+#game-canvas {
+  display: block;
+  width: 640px;
+  height: 480px;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: -webkit-crisp-edges;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #120e10;
+}
+
+.controls-bar {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 14px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  background: var(--bg-panel);
+  padding: 7px 10px;
+  border: 2px solid var(--border-dark);
+}
+
+.controls-bar strong {
+  color: var(--border-gold);
+}
+
+@media (max-width: 700px) {
+  #game-canvas {
+    width: 320px;
+    height: 240px;
+  }
+
+  .cabinet-header {
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+}
