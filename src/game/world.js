@@ -1,34 +1,57 @@
 import { TILE, generateDungeon, isWalkable, computeVisibility } from "./dungeon.js";
 import { createPlayer, populateFloor, stepEnemyAI } from "./entities.js";
-import { drawHUD, drawOverlayScreen } from "./hud.js";
+import { drawCutscene, drawHUD, drawOverlayScreen } from "./hud.js";
 import { UI_COLORS } from "../engine/palette.js";
 
 export class DungeonGame {
-  constructor({ sprites, audio, camera }) {
+  constructor({ sprites, audio, camera, onModeChange }) {
     this.sprites = sprites;
     this.audio = audio;
     this.camera = camera;
+    this.onModeChange = onModeChange || (() => {});
 
     this.maxFloors = 4;
-    this.mode = "TITLE"; // TITLE | PLAYING | GAMEOVER | VICTORY
+    this.mode = "MENU"; // MENU | INTRO | PLAYING | GAMEOVER | VICTORY
+    this.introBeat = 0;
     this.animClock = 0;
     this.floatingTexts = [];
-    this.resetRun(true);
+    this.wardenDefeated = false;
+    this.resetRun("MENU");
   }
 
-  resetRun(stayOnTitle = false) {
+  setMode(nextMode) {
+    this.mode = nextMode;
+    if (nextMode === "MENU") {
+      this.audio.setMusicMode("MENU");
+    } else if (nextMode === "INTRO") {
+      this.introBeat = 0;
+      this.audio.setMusicMode("MENU");
+    } else if (nextMode === "PLAYING") {
+      this.audio.setMusicMode(this.floorNumber === this.maxFloors && !this.wardenDefeated ? "BOSS" : "CRYPT");
+    }
+    this.onModeChange(nextMode);
+  }
+
+  startIntro() {
+    this.resetRun("INTRO");
+    this.audio.unlock();
+    this.audio.playPickup();
+  }
+
+  resetRun(targetMode = "PLAYING") {
     this.floorNumber = 1;
     this.turns = 0;
+    this.wardenDefeated = false;
     this.floatingTexts = [];
     this.dungeon = generateDungeon(this.floorNumber);
     this.player = createPlayer(this.dungeon.spawn.x, this.dungeon.spawn.y);
     const spawned = populateFloor(this.dungeon, this.floorNumber, this.maxFloors);
     this.enemies = spawned.enemies;
     this.items = spawned.items;
-    this.message = "Torch lit. Watch the shadows.";
+    this.message = "Objective: Recover the Sunstone Seal on B1.";
     computeVisibility(this.dungeon, this.player.x, this.player.y);
     this.camera.snapTo(this.player.x, this.player.y, this.dungeon.width, this.dungeon.height);
-    this.mode = stayOnTitle ? "TITLE" : "PLAYING";
+    this.setMode(targetMode);
   }
 
   #advanceFloor() {
@@ -41,10 +64,13 @@ export class DungeonGame {
     this.items = spawned.items;
     this.floatingTexts = [];
     this.audio.playDescend();
+    this.audio.setMusicMode(this.floorNumber === this.maxFloors ? "BOSS" : "CRYPT");
+
     this.message =
       this.floorNumber === this.maxFloors
-        ? "B4: Heat radiates ahead. The Warden awaits!"
-        : `Descended into Crypt B${this.floorNumber}.`;
+        ? "B4 Sanctum: Slay the Ember Warden, then ignite the Brazier!"
+        : `Descended to B${this.floorNumber}. Seek the floor Relic Seal.`;
+
     computeVisibility(this.dungeon, this.player.x, this.player.y);
     this.camera.snapTo(this.player.x, this.player.y, this.dungeon.width, this.dungeon.height);
   }
@@ -58,25 +84,35 @@ export class DungeonGame {
       return;
     }
 
-    if (this.mode === "TITLE") {
+    if (this.mode === "MENU") {
       if (action === "INTERACT") {
-        this.audio.unlock();
-        this.audio.playPickup();
-        this.mode = "PLAYING";
+        this.startIntro();
+      }
+      return;
+    }
+
+    if (this.mode === "INTRO") {
+      if (action === "INTERACT") {
+        this.introBeat += 1;
+        this.audio.playStep();
+        if (this.introBeat >= 3) {
+          this.setMode("PLAYING");
+          this.message = "Torch lit. Find B1's Relic Seal and reach the stairs.";
+        }
       }
       return;
     }
 
     if (this.mode === "GAMEOVER" || this.mode === "VICTORY") {
       if (action === "RESTART" || action === "INTERACT") {
-        this.resetRun(false);
+        this.resetRun("PLAYING");
         this.audio.playPickup();
       }
       return;
     }
 
     if (action === "RESTART") {
-      this.resetRun(false);
+      this.resetRun("PLAYING");
       return;
     }
 
@@ -86,12 +122,19 @@ export class DungeonGame {
     }
 
     if (action === "INTERACT") {
-      if (this.dungeon.tiles[this.player.y][this.player.x] === TILE.STAIRS) {
-        if (this.floorNumber < this.maxFloors) {
-          this.#advanceFloor();
+      const tile = this.dungeon.tiles[this.player.y][this.player.x];
+      if (tile === TILE.STAIRS && this.floorNumber < this.maxFloors) {
+        this.#advanceFloor();
+      } else if (tile === TILE.BRAZIER) {
+        if (!this.wardenDefeated) {
+          this.message = "The Ember Warden guards the Brazier! Defeat it first.";
+        } else {
+          this.dungeon.brazierLit = true;
+          this.audio.playVictory();
+          this.setMode("VICTORY");
         }
       } else {
-        this.message = "Nothing to descend here.";
+        this.message = "Nothing to interact with here.";
       }
       return;
     }
@@ -151,9 +194,9 @@ export class DungeonGame {
         this.#checkLevelUp();
 
         if (targetEnemy.isBoss) {
-          this.audio.playVictory();
-          this.mode = "VICTORY";
-          return;
+          this.wardenDefeated = true;
+          this.audio.setMusicMode("CRYPT");
+          this.message = "Warden slain! Step onto the Brazier & press ENTER.";
         }
       } else {
         this.message = `Hit ${targetEnemy.name} for ${dmg} (${targetEnemy.hp}/${targetEnemy.maxHp}).`;
@@ -175,8 +218,13 @@ export class DungeonGame {
 
     this.#collectItemAt(tx, ty);
 
-    if (this.dungeon.tiles[ty][tx] === TILE.STAIRS) {
+    const tile = this.dungeon.tiles[ty][tx];
+    if (tile === TILE.STAIRS) {
       this.message = "Golden stairs descend. Press ENTER.";
+    } else if (tile === TILE.BRAZIER) {
+      this.message = this.wardenDefeated
+        ? "Sanctum Brazier ready! Press ENTER to rekindle."
+        : "Defeat the Ember Warden to ignite the Brazier.";
     }
 
     computeVisibility(this.dungeon, this.player.x, this.player.y);
@@ -190,8 +238,16 @@ export class DungeonGame {
 
     const item = this.items[idx];
     this.items.splice(idx, 1);
-    this.audio.playPickup();
 
+    if (item.kind === "relic_seal") {
+      this.player.relics.push(item.relicName || "Relic Seal");
+      this.audio.playRelic();
+      this.#spawnFloatingText(x, y, "RELIC!", "#f2cf66");
+      this.message = `Recovered ${item.relicName}! (${this.player.relics.length}/3)`;
+      return;
+    }
+
+    this.audio.playPickup();
     if (item.kind === "potion") {
       this.player.potions += 1;
       this.#spawnFloatingText(x, y, "+POTION", "#e06d38");
@@ -235,7 +291,7 @@ export class DungeonGame {
         this.message = `${enemy.name} strikes for ${dmg}!`;
 
         if (this.player.hp <= 0) {
-          this.mode = "GAMEOVER";
+          this.setMode("GAMEOVER");
         }
       }
     });
@@ -255,7 +311,6 @@ export class DungeonGame {
     this.animClock += dt;
     this.camera.update(dt);
 
-    // Decay bump offsets and hit flashes
     this.player.bumpX *= 0.65;
     this.player.bumpY *= 0.65;
     if (this.player.flashTimer > 0) this.player.flashTimer = Math.max(0, this.player.flashTimer - dt);
@@ -277,6 +332,11 @@ export class DungeonGame {
   }
 
   render(ctx) {
+    if (this.mode === "INTRO") {
+      drawCutscene(ctx, this.introBeat, this.animClock);
+      return;
+    }
+
     ctx.fillStyle = UI_COLORS.bgDark;
     ctx.fillRect(0, 0, 320, 240);
 
@@ -286,7 +346,7 @@ export class DungeonGame {
     ctx.save();
     ctx.translate(ox, oy);
 
-    // 1. Render dungeon tiles with fog-of-war
+    // 1. Tiles + fog of war
     for (let y = 0; y < this.dungeon.height; y++) {
       for (let x = 0; x < this.dungeon.width; x++) {
         if (!this.dungeon.explored[y][x]) continue;
@@ -296,6 +356,7 @@ export class DungeonGame {
         let spriteName = v ? "floor_1" : "floor_0";
         if (tile === TILE.WALL) spriteName = v ? "wall_moss" : "wall_0";
         if (tile === TILE.STAIRS) spriteName = "stairs";
+        if (tile === TILE.BRAZIER) spriteName = `brazier_${frameIdx}`;
 
         const img = this.sprites.get(spriteName);
         if (img) {
@@ -309,7 +370,7 @@ export class DungeonGame {
       }
     }
 
-    // 2. Render animated wall torches
+    // 2. Wall torches
     const torchImg = this.sprites.get(`torch_${frameIdx}`);
     for (const t of this.dungeon.torches) {
       if (this.dungeon.visible[t.y][t.x] && torchImg) {
@@ -317,7 +378,7 @@ export class DungeonGame {
       }
     }
 
-    // 3. Render items
+    // 3. Items & Relic Seals
     for (const item of this.items) {
       if (!this.dungeon.visible[item.y][item.x]) continue;
       const img = this.sprites.get(item.kind);
@@ -327,7 +388,7 @@ export class DungeonGame {
       }
     }
 
-    // 4. Render enemies
+    // 4. Enemies
     for (const enemy of this.enemies) {
       if (enemy.hp <= 0 || !this.dungeon.visible[enemy.y][enemy.x]) continue;
       const img = this.sprites.get(`${enemy.spriteBase}_${frameIdx}`);
@@ -336,7 +397,6 @@ export class DungeonGame {
         const py = Math.round(enemy.y * 16 + enemy.bumpY);
         ctx.drawImage(img, px, py);
 
-        // Mini enemy HP bar when damaged
         if (enemy.hp < enemy.maxHp) {
           ctx.fillStyle = "#110d10";
           ctx.fillRect(px + 2, py - 3, 12, 2);
@@ -346,7 +406,7 @@ export class DungeonGame {
       }
     }
 
-    // 5. Render hero
+    // 5. Hero
     const heroImg = this.sprites.get(`hero_${frameIdx}`);
     if (heroImg) {
       const px = Math.round(this.player.x * 16 + this.player.bumpX);
@@ -367,16 +427,19 @@ export class DungeonGame {
 
     ctx.restore();
 
-    // 7. HUD & modal screens
+    // 7. HUD & end modals
     drawHUD(ctx, {
       player: this.player,
       floorNumber: this.floorNumber,
       maxFloors: this.maxFloors,
       message: this.message,
-      muted: this.audio.muted
+      muted: this.audio.muted,
+      musicEnabled: this.audio.musicEnabled,
+      wardenDefeated: this.wardenDefeated,
+      brazierLit: this.dungeon.brazierLit
     });
 
-    if (this.mode !== "PLAYING") {
+    if (this.mode === "GAMEOVER" || this.mode === "VICTORY") {
       drawOverlayScreen(ctx, this.mode, {
         player: this.player,
         floorNumber: this.floorNumber,
