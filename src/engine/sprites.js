@@ -92,6 +92,42 @@ const SPRITE_MATRICES = {
     "kggggggggggggggk",
     "kkkkkkkkkkkkkkkk"
   ],
+  brazier_0: [
+    "....k......k....",
+    "...koyk..koyk...",
+    "...koookkoook...",
+    "....krrrrrrk....",
+    "..kkkkkkkkkkkk..",
+    ".kggggggggggggk.",
+    ".kgyyyyyyyyyyygk.",
+    "..kwwwwwwwwwwk..",
+    "...kbbbbbbbbk...",
+    "...kwwwwwwwwk...",
+    "....kbbbbbbk....",
+    "....kwwwwwwk....",
+    "...kggggggggk...",
+    "..kkkkkkkkkkkk..",
+    "................",
+    "................"
+  ],
+  brazier_1: [
+    "...k........k...",
+    "..kyok....kyok..",
+    "...kooookkoook..",
+    "....krrrrrrk....",
+    "..kkkkkkkkkkkk..",
+    ".kggggggggggggk.",
+    ".kgyyyyyyyyyyygk.",
+    "..kwwwwwwwwwwk..",
+    "...kbbbbbbbbk...",
+    "...kwwwwwwwwk...",
+    "....kbbbbbbk....",
+    "....kwwwwwwk....",
+    "...kggggggggk...",
+    "..kkkkkkkkkkkk..",
+    "................",
+    "................"
+  ],
   torch_0: [
     "................",
     ".......y........",
@@ -361,6 +397,24 @@ const SPRITE_MATRICES = {
     ".kggk...........",
     ".kkk............",
     "................"
+  ],
+  relic_seal: [
+    "................",
+    ".....kkkkkk.....",
+    "....kggggggk....",
+    "...kggyyyyggk...",
+    "..kgyykkkkgyyk..",
+    "..kgykggggkgyk..",
+    "..kgykgyygkgyk..",
+    "..kgykggggkgyk..",
+    "..kgyykkkkgyyk..",
+    "...kggyyyyggk...",
+    "....kggggggk....",
+    ".....kggggk.....",
+    "......kggk......",
+    ".......kk.......",
+    "................",
+    "................"
   ]
 };
 
@@ -373,7 +427,6 @@ export class SpriteBank {
   async init(manifestPath = "./assets/sprites/manifest.json") {
     this.#bakeProceduralSprites();
 
-    // Hosted asset-loading hook with safe fallback to procedural pixel matrices
     try {
       const response = await fetch(manifestPath);
       if (response.ok) {
