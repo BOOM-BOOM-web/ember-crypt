@@ -1,5 +1,11 @@
 import { isWalkable } from "./dungeon.js";
 
+const RELIC_NAMES = {
+  1: "Sunstone Seal",
+  2: "Ash-Iron Signet",
+  3: "Cinder Chalice"
+};
+
 const ENEMY_ARCHETYPES = {
   slime: {
     name: "Mire Slime",
@@ -31,11 +37,11 @@ const ENEMY_ARCHETYPES = {
   warden: {
     name: "Ember Warden",
     spriteBase: "warden",
-    maxHp: 42,
+    maxHp: 44,
     atk: 9,
     def: 2,
-    xp: 100,
-    aggroRange: 9,
+    xp: 120,
+    aggroRange: 10,
     isBoss: true
   }
 };
@@ -44,8 +50,8 @@ export function createPlayer(x, y) {
   return {
     x,
     y,
-    hp: 28,
-    maxHp: 28,
+    hp: 30,
+    maxHp: 30,
     atk: 6,
     def: 1,
     level: 1,
@@ -53,6 +59,7 @@ export function createPlayer(x, y) {
     nextXp: 35,
     potions: 2,
     gold: 0,
+    relics: [],
     weaponTier: 1,
     bumpX: 0,
     bumpY: 0,
@@ -74,7 +81,6 @@ export function populateFloor(dungeon, floorNumber, maxFloors = 4) {
       continue;
     }
 
-    // Spawn 1-2 enemies per room scaled to depth
     const count = floorNumber >= 2 && Math.random() < 0.45 ? 2 : 1;
     for (let c = 0; c < count; c++) {
       const ex = room.x + 1 + ((c * 2) % Math.max(1, room.w - 2));
@@ -85,7 +91,6 @@ export function populateFloor(dungeon, floorNumber, maxFloors = 4) {
       enemies.push(spawnEnemy(type, ex, ey, floorNumber));
     }
 
-    // Spawn loot
     const roll = Math.random();
     const ix = room.x + room.w - 2;
     const iy = room.y + 1;
@@ -100,6 +105,17 @@ export function populateFloor(dungeon, floorNumber, maxFloors = 4) {
     }
   }
 
+  // Guarantee one floor Relic Seal on B1-B3 so the player has a clear quest objective
+  if (floorNumber < maxFloors) {
+    const relicRoom = dungeon.rooms[Math.max(1, Math.floor(dungeon.rooms.length / 2))];
+    items.push({
+      x: relicRoom.cx,
+      y: relicRoom.cy,
+      kind: "relic_seal",
+      relicName: RELIC_NAMES[floorNumber] || "Ancient Seal"
+    });
+  }
+
   return { enemies, items };
 }
 
@@ -112,7 +128,7 @@ function pickEnemyType(floorNumber) {
 
 function spawnEnemy(type, x, y, floorNumber) {
   const base = ENEMY_ARCHETYPES[type];
-  const scale = 1 + (floorNumber - 1) * 0.18;
+  const scale = 1 + (floorNumber - 1) * 0.16;
   const maxHp = Math.round(base.maxHp * scale);
   return {
     type,
@@ -142,7 +158,6 @@ export function stepEnemyAI(dungeon, player, enemies, callbacks) {
     const dist = Math.abs(dx) + Math.abs(dy);
 
     if (dist === 1) {
-      // Melee attack player
       enemy.bumpX = dx * 4;
       enemy.bumpY = dy * 4;
       callbacks.onEnemyAttack(enemy);
