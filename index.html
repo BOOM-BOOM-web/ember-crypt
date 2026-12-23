@@ -7,24 +7,48 @@
   <link rel="stylesheet" href="./styles/retro.css" />
 </head>
 <body>
-  <main class="cabinet">
-    <header class="cabinet-header">
-      <h1>EMBER CRYPT</h1>
-      <span class="subtitle">16-BIT TACTICAL DUNGEON CRAWLER</span>
-    </header>
+  <div id="viewport-root" class="viewport-root">
+    <canvas id="game-canvas" width="320" height="240" aria-label="Ember Crypt Game Screen"></canvas>
 
-    <div class="screen-frame">
-      <canvas id="game-canvas" width="320" height="240" aria-label="Ember Crypt Game Screen"></canvas>
+    <!-- HTML/CSS Main Menu Overlay (warm 16-bit stone & parchment, zero neon) -->
+    <section id="main-menu" class="menu-overlay" aria-label="Main Menu">
+      <div class="menu-card">
+        <p class="menu-kicker">16-BIT TACTICAL CHRONICLE</p>
+        <h1 class="menu-title">EMBER CRYPT</h1>
+        <p class="menu-lore">
+          The Cinder Crown has gone cold beneath B4. Descend four vaults,
+          recover the Three Relics, and ignite the Sanctum Brazier.
+        </p>
+
+        <div class="menu-actions">
+          <button id="btn-enter-dungeon" class="btn-primary" type="button">
+            ENTER THE DUNGEON
+          </button>
+          <button id="btn-toggle-music" class="btn-secondary" type="button">
+            MUSIC: ON
+          </button>
+          <button id="btn-fullscreen" class="btn-secondary" type="button">
+            FULLSCREEN: F
+          </button>
+        </div>
+
+        <div class="menu-controls">
+          <span><strong>WASD / ARROWS</strong> Move &amp; Strike</span>
+          <span><strong>H</strong> Draught</span>
+          <span><strong>ENTER / SPACE</strong> Descend &amp; Skip</span>
+          <span><strong>M</strong> Mute</span>
+          <span><strong>F</strong> Fullscreen</span>
+          <span><strong>R</strong> Restart</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Compact floating controls pill in fullscreen/gameplay -->
+    <div id="hud-corner-tools" class="corner-tools" aria-hidden="false">
+      <button id="btn-hud-music" class="tool-btn" type="button" title="Toggle Music (M)">♪</button>
+      <button id="btn-hud-fullscreen" class="tool-btn" type="button" title="Toggle Fullscreen (F)">⛶</button>
     </div>
-
-    <footer class="controls-bar">
-      <span><strong>MOVE/ATTACK:</strong> WASD / ARROWS</span>
-      <span><strong>POTION:</strong> H</span>
-      <span><strong>DESCEND:</strong> ENTER / SPACE</span>
-      <span><strong>MUTE:</strong> M</span>
-      <span><strong>RESTART:</strong> R</span>
-    </footer>
-  </main>
+  </div>
 
   <script type="module" src="./src/main.js"></script>
 </body>
