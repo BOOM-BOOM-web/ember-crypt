@@ -22,7 +22,7 @@ export const PALETTE = {
 };
 
 export const UI_COLORS = {
-  bgDark: "#141013",
+  bgDark: "#110d10",
   panelBg: "#241d21",
   panelBorder: "#7a6359",
   panelInner: "#362b30",
@@ -33,7 +33,7 @@ export const UI_COLORS = {
   hpFull: "#b8372e",
   hpLow: "#e06d38",
   hpBg: "#171114",
-  xpFill: "#5c8a6c",
-  fogUnseen: "#110d10",
+  relicLit: "#f2cf66",
+  relicDim: "#4f4348",
   fogMemory: "rgba(17, 13, 16, 0.58)"
 };
